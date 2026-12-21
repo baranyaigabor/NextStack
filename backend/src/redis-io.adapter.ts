@@ -3,10 +3,21 @@ import { IoAdapter } from '@nestjs/platform-socket.io'
 import { createAdapter } from '@socket.io/redis-adapter'
 import { createClient } from 'redis'
 
+/**
+ * Creates a Redis client that speaks RESP2, the protocol the Socket.IO Redis adapter is written against.
+ *
+ * @param url Redis connection URL.
+ */
+function createPubSubClient(url: string) {
+    return createClient({ url, RESP: 2 })
+}
+
+type PubSubClient = ReturnType<typeof createPubSubClient>
+
 export class RedisIoAdapter extends IoAdapter {
     private adapterConstructor?: ReturnType<typeof createAdapter>
-    private pubClient?: ReturnType<typeof createClient>
-    private subClient?: ReturnType<typeof createClient>
+    private pubClient?: PubSubClient
+    private subClient?: PubSubClient
 
     constructor(
         app: INestApplicationContext,
@@ -16,7 +27,7 @@ export class RedisIoAdapter extends IoAdapter {
     }
 
     async connectToRedis() {
-        const pubClient = createClient({ url: this.redisUrl })
+        const pubClient = createPubSubClient(this.redisUrl)
         const subClient = pubClient.duplicate()
 
         await Promise.all([pubClient.connect(), subClient.connect()])

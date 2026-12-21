@@ -50,7 +50,6 @@ try {
         '.env',
         '.env.production',
         'backups/private.dump',
-        'statsd/private-token',
         'node_modules/private.txt',
         'frontend/.next/private.txt',
         'apps/expo-app/.generated/public-env.json',
@@ -67,7 +66,6 @@ try {
         '.env',
         '.env.production',
         'backups/private.dump',
-        'statsd/private-token',
         'node_modules/private.txt',
         'frontend/.next/private.txt',
         'apps/expo-app/.generated/public-env.json',
@@ -94,7 +92,6 @@ try {
         '.env',
         '.env.production',
         'backups',
-        'statsd',
         'node_modules',
         'frontend/.next',
         'apps/expo-app/.generated',
@@ -107,7 +104,8 @@ try {
         'pnpm-lock.yaml',
         'frontend/app/page.tsx',
         'infrastructure/tmux.mjs',
-        'statsd.sh',
+        'docker-compose.dev.yml',
+        'docker-compose.prod.yml',
     ]) {
         if (existsSync(join(source, path)))
             assert.equal(readFileSync(join(product, path), 'utf8'), readFileSync(join(source, path), 'utf8'))

@@ -6,7 +6,7 @@ export class CacheService implements OnModuleDestroy {
     public readonly client: Redis
 
     constructor() {
-        this.client = new Redis(process.env.CACHE_URL!)
+        this.client = new Redis(process.env.CACHE_URL!, { protocol: 2 })
     }
 
     get(key: string) {

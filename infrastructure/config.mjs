@@ -53,7 +53,7 @@ export function resolveEnvironment(mode, source = process.env, cwd = process.cwd
         'SEARCH_ENABLED',
         'VIRUS_SCAN_ENABLED',
         'LOCAL_SERVICES_ENABLED',
-        'STATSD_ENABLED',
+        'NODESTATS_ENABLED',
         'EXPO_AUTH_ENABLED',
     ]) {
         env[key] ||= 'false'
@@ -62,7 +62,7 @@ export function resolveEnvironment(mode, source = process.env, cwd = process.cwd
     const profiles = new Set((env.COMPOSE_PROFILES || '').split(',').filter(Boolean))
     if (env.SEARCH_ENABLED === 'true') profiles.add('search')
     if (env.VIRUS_SCAN_ENABLED === 'true') profiles.add('scanner')
-    if (env.STATSD_ENABLED === 'true') profiles.add('statsd')
+    if (env.NODESTATS_ENABLED === 'true') profiles.add('nodestats')
     if (mode === 'development' && env.LOCAL_SERVICES_ENABLED === 'true') {
         profiles.add('local')
         env.MAIL_PROVIDER ||= 'smtp'

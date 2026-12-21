@@ -91,9 +91,15 @@ function storagePath(key) {
     return join(app.getPath('userData'), 'secure-storage', createHash('sha256').update(key).digest('hex'))
 }
 
-function requireSecureStorage() {
+/**
+ * Ensures the operating system keychain can back `safeStorage`.
+ *
+ * @returns {Promise<void>} Resolves when secure storage is usable.
+ * @throws {Error} When asynchronous encryption is unavailable or Linux falls back to plain text storage.
+ */
+async function requireSecureStorage() {
     if (
-        !safeStorage.isEncryptionAvailable() ||
+        !(await safeStorage.isAsyncEncryptionAvailable()) ||
         (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')
     )
         throw new Error('An operating system keychain is required for native sessions')
@@ -106,7 +112,7 @@ function authorize(event) {
 
 ipcMain.handle('native:storage:get', async (event, key) => {
     authorize(event)
-    requireSecureStorage()
+    await requireSecureStorage()
     try {
         const ciphertext = await readFile(storagePath(key))
         return (await safeStorage.decryptStringAsync(ciphertext)).result
@@ -117,7 +123,7 @@ ipcMain.handle('native:storage:get', async (event, key) => {
 })
 ipcMain.handle('native:storage:set', async (event, key, value) => {
     authorize(event)
-    requireSecureStorage()
+    await requireSecureStorage()
     if (typeof value !== 'string' || value.length > 16384) throw new Error('Invalid native storage value')
     const file = storagePath(key)
     await mkdir(resolve(file, '..'), { recursive: true, mode: 0o700 })
