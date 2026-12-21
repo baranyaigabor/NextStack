@@ -1,6 +1,5 @@
 import { cloneIdentity, loadEnvironment, resolveEnvironment } from './config.mjs'
-import { findStatsAgent, statsProfiles } from './statsd.mjs'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { delimiter, dirname, resolve } from 'node:path'
 import process from 'node:process'
@@ -71,6 +70,23 @@ export function resolveDockerEnvironment(
     }
 }
 
+function reportStorageFailure(environment, since, dockerEnvironment) {
+    const args = buildComposeArguments(environment, ['logs', '--since', since, '--tail', '40', 'db', 'cache'])
+    const { stdout, stderr } = spawnSync('docker', args, {
+        env: dockerEnvironment,
+        encoding: 'utf8',
+        timeout: 5000,
+        maxBuffer: 256 * 1024,
+    })
+    const diskWriteFailure = /no space left on device|disk quota exceeded|read-only file system|short write/i
+    if (diskWriteFailure.test(`${stdout ?? ''}\n${stderr ?? ''}`)) {
+        const stack = environment === 'development' ? 'dev' : 'prod'
+        console.error(
+            `Docker storage write failure reported by PostgreSQL or Redis. Check the Docker host disk or Docker Desktop VM disk allocation (Settings → Resources). See pnpm ${stack}:logs db cache.`,
+        )
+    }
+}
+
 const [environment, ...arguments_] = process.argv.slice(2)
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
@@ -89,21 +105,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
         }
 
         if (dockerArguments) {
-            if (arguments_.includes('up') && process.env.STATSD_ENABLED === 'true') {
-                const agent = findStatsAgent()
-                process.env.COMPOSE_PROFILES = statsProfiles(
-                    process.env.COMPOSE_PROFILES || '',
-                    resolveProjectName(environment),
-                    agent,
-                )
-                if (agent && agent.project !== resolveProjectName(environment)) {
-                    if (arguments_.includes('statsd') || arguments_.includes('--profile=statsd'))
-                        throw new Error('A host System Stats agent already exists. Use ./statsd.sh to access it.')
-                    console.log('Reusing the System Stats agent already running on this Docker host.')
-                }
-            }
+            const since = new Date().toISOString()
+            const dockerEnvironment = resolveDockerEnvironment()
             const child = spawn('docker', dockerArguments, {
-                env: resolveDockerEnvironment(),
+                env: dockerEnvironment,
                 stdio: 'inherit',
             })
 
@@ -117,6 +122,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
                     process.kill(process.pid, signal)
                     return
                 }
+                if (code !== 0 && arguments_.includes('up')) reportStorageFailure(environment, since, dockerEnvironment)
                 process.exitCode = code ?? 1
             })
         }

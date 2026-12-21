@@ -90,9 +90,6 @@ desktop.ini
 backups/
 *.dump
 
-# System Stats agent identity and account credentials.
-statsd/
-
 # Generated integration/browser artifacts
 test-results/
 playwright-report/

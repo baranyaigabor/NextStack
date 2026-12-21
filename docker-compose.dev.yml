@@ -2,19 +2,29 @@ x-security-defaults: &a1
     security_opt:
         - no-new-privileges:true
 services:
-    statsd:
+    nodestats-client:
         <<: *a1
-        image: exelban/statsd:latest@sha256:d9e7a7fdeea38dc4780aa29078fd9287521061d7aba51f7edc9b83f84865cdd4
+        image: nextstack-nodestats-client:0.3.0
+        pull_policy: build
+        build:
+            context: https://github.com/baranyaigabor/NodeStats.git#eab47d40130fda0eb1964edc023a182f327fb8c4
         profiles:
-            - statsd
+            - nodestats
         restart: unless-stopped
-        network_mode: host
+        read_only: true
+        cap_drop:
+            - ALL
+        environment:
+            NODESTATS_SERVER: ${NODESTATS_SERVER:-https://nodestats.hu}
+            NODESTATS_NAME: ${NODESTATS_NAME:-${COMPOSE_PROJECT_NAME}}
+            NODESTATS_WORKLOAD: ${COMPOSE_PROJECT_NAME}/nodestats-client
         volumes:
-            - ${STATSD_DATA_DIR:-./statsd}:/root/.statsd
-            - /var/run/docker.sock:/var/run/docker.sock:ro
+            - nodestats-identity:/state
+        networks:
+            - nodestats
     tunnel_setup:
         <<: *a1
-        image: node:22.23.2-alpine@sha256:b6f26b36c8ff49624cfdac716b8ea1138d606df02586a77d364bb5536a634f85
+        image: node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
         profiles:
             - tunnel
         restart: no
@@ -36,7 +46,7 @@ services:
             - starter
     cloudflared:
         <<: *a1
-        image: cloudflare/cloudflared:2026.5.2@sha256:12ff5c6992a9863db4da270746af7c244bcaee49353039af8104268a18d6c4f0
+        image: cloudflare/cloudflared:2026.11.1@sha256:e613aadbc2d9511785d2e67a86b0c8ac18dd63a3f9af0d06faf04cbfdcb35f2d
         profiles:
             - tunnel
         command: tunnel --no-autoupdate run --token-file /run/cloudflare/tunnel-token
@@ -52,7 +62,7 @@ services:
             - tunnel
     proxy:
         <<: *a1
-        image: nginx:1.30.4-alpine@sha256:dc5069ad14f19660b141b21236140b91656bf89bbc3e2417c70ae650cd66104c
+        image: nginx:1.30.7-alpine-slim@sha256:8c950211a641ec5b23f265450517001f6bcca533666120ebe36cb4cff3d00a55
         restart: unless-stopped
         ports:
             - ${DEV_BIND_ADDRESS:-127.0.0.1}:${DEV_HTTP_PORT:-8080}:80
@@ -221,7 +231,7 @@ services:
             start_period: 30s
     db:
         <<: *a1
-        image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+        image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
         restart: unless-stopped
         environment:
             POSTGRES_USER: ${POSTGRES_USER}
@@ -243,7 +253,7 @@ services:
             retries: 10
     cache:
         <<: *a1
-        image: redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+        image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
         restart: unless-stopped
         ports:
             - ${DEV_INTERNAL_BIND_ADDRESS:-127.0.0.1}:${DEV_REDIS_PORT:-6379}:6379
@@ -263,12 +273,13 @@ services:
             retries: 10
     search_engine:
         <<: *a1
-        image: getmeili/meilisearch:v1.12@sha256:c9fac23131cca4db95173d41cc50fd5639121ee381795528fdd7522d7978a7b8
+        image: getmeili/meilisearch:v1.57.0@sha256:91bf09897482c17205c8faeca8daa8d57999fb9de20d862763cdfa92ba4ec790
         restart: unless-stopped
         environment:
             MEILI_ENV: development
             MEILI_MASTER_KEY: ${SEARCH_ENGINE_MASTER_KEY:-starter_dev_master_key}
             MEILI_NO_ANALYTICS: ${MEILI_NO_ANALYTICS:-true}
+            MEILI_UPGRADE_DB: ${MEILI_UPGRADE_DB:-false}
         ports:
             - ${DEV_INTERNAL_BIND_ADDRESS:-127.0.0.1}:${DEV_SEARCH_PORT:-7700}:7700
         volumes:
@@ -287,7 +298,7 @@ services:
     virus_scanner:
         platform: linux/amd64
         <<: *a1
-        image: clamav/clamav:1.5.4@sha256:0e31ce089574268aefa0b543767d66b70240ab51ed49eec53e07f18d5629d817
+        image: clamav/clamav:1.5.5@sha256:64e30c0bf976198024deb3dc6d5cfe2485fb969c0f73549ba0fdb364b9469614
         restart: unless-stopped
         ports:
             - ${DEV_INTERNAL_BIND_ADDRESS:-127.0.0.1}:${DEV_CLAMAV_PORT:-3310}:3310
@@ -306,7 +317,7 @@ services:
         profiles:
             - scanner
     mailpit:
-        image: axllent/mailpit:v1.29.2@sha256:030f06031ce5c60913ac9363da1ab0d4be6fd2a78147dd0e1ca0fcac665d6b34
+        image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
         profiles:
             - local
         restart: unless-stopped
@@ -323,7 +334,7 @@ services:
             timeout: 3s
             retries: 10
     storage:
-        image: chrislusf/seaweedfs:4.17@sha256:186de7ef977a20343ee9a5544073f081976a29e2d29ecf8379891e7bf177fbe9
+        image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
         profiles:
             - local
         command:
@@ -368,6 +379,7 @@ services:
             - pnpm build:shared && pnpm --filter @fullstack-starter/backend build &&
               node backend/dist/database/migrate.js
 volumes:
+    nodestats-identity: null
     frontend-next-cache: null
     db-data: null
     redis-data: null
@@ -376,6 +388,8 @@ volumes:
     cloudflare-runtime: null
     storage-data: null
 networks:
+    nodestats:
+        driver: bridge
     starter:
         driver: bridge
     tunnel:

@@ -1,10 +1,10 @@
 # Starter audit
 
-This document records the current approved cleanup and its validation. See
+This document records changes and validation from the starter audit. See
 [features](./FEATURES.md) for the supported services and
 [improvements](./IMPROVEMENTS.md) for optional work.
 
-## Approved cleanup and fixes
+## Changes reviewed
 
 - Removed the previous product's migration bundle, upgrade command, and
   wage-specific test scenario. Kept normal Drizzle migrations, the one-shot
@@ -27,12 +27,10 @@ This document records the current approved cleanup and its validation. See
   load it without `.env`; upload exclusions keep private files out. Shared code
   builds automatically for Expo commands and after EAS dependency installation.
   Expo start/export clears Metro so changed environment values are embedded.
-- System Stats startup reuses an existing host agent. Pairing refreshes only an
-  unpaired agent, using logs written after restart. Renovate follows
-  electron-builder. Unused Docker builder cache was pruned.
+- Renovate follows electron-builder. Unused Docker builder cache was pruned.
 
 The Nest API uses a Redis sliding-window limiter. Better Auth keeps its own
-separate auth limiter, as agreed. Review shared auth limiting before scaling
+separate auth limiter. Review shared auth limiting before scaling
 beyond one API instance.
 
 ## Validation
@@ -47,8 +45,6 @@ beyond one API instance.
   respecting upload rules, and validating bundle ID and build number.
 - CAPTCHA tests: passed exact destination/state validation and backend rejection
   of missing, rejected, or wrong-hostname tokens using a mocked provider.
-- System Stats tests: passed agent reuse, profile selection, existing pairing,
-  and fresh pairing-log/browser behavior with mocked Docker commands.
 - Unsigned macOS Electron package: built successfully. Windows command dispatch
   is regression-tested; home/registration navigation and preload availability
   also passed in the packaged Mac app. This does not prove Windows execution.
@@ -69,19 +65,19 @@ beyond one API instance.
 Real-device iOS/Android behavior, EAS cloud signing, and signed desktop installers
 require platform accounts and device testing. Browser emulation is not proof of
 a mobile release. Live OAuth, mail providers, R2/S3, Stripe checkout, Turnstile,
-Cloudflare DNS/tunnels, and System Stats cloud delivery are not covered by
+Cloudflare DNS/tunnels are not covered by
 mocked or local-provider tests.
 
-The earlier image audit reported advisories in the optional System Stats image,
-older search/tunnel/local-provider images, PostgreSQL's entrypoint toolchain,
-and an esbuild binary included through backend dependencies. Those findings
-are not cleared by a clean JavaScript advisory check. Image upgrades remain
-separate work requiring compatibility checks, especially persisted search data.
+The November 23 audit refreshed all ten upstream image pins and checked published
+Linux variants for high and critical package advisories. Seven images came back
+clear at that threshold. The latest compatible Node 22, PostgreSQL 16 and
+Cloudflared images still report advisories in bundled npm tooling, PostgreSQL
+image packages including its `gosu` helper, and Cloudflared dependencies. The
+application runtime images remove the bundled npm tooling. Check the npm and
+container reports independently when updating these images.
 
-System Stats is opt-in in Compose and is enabled by the requested `start.sh`
-workflow. It mounts the Docker socket and communicates with its vendor; a
-read-only socket mount still exposes the Docker API. Choose one owning clone
-per host. Stopping that clone also stops its monitoring agent.
+NodeStats is opt-in through `NODESTATS_ENABLED=true`. The client uses a
+dedicated bridge network and persists pairing in a project-scoped Docker volume.
 
 This is a source and functional audit, not a forensic Git-history scan or an
 independent penetration test. Product deployments still need their own domain,

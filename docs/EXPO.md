@@ -1,6 +1,6 @@
 # Expo app
 
-`apps/expo-app` is an Expo SDK 57 React Native client for iOS, Android, and web.
+`apps/expo-app` is an Expo SDK 58 React Native client for iOS, Android, and web.
 It uses the same backend and Better Auth accounts as the Next.js web app. Its
 screen is a clean email sign-in/registration starting point; product screens
 belong in `apps/expo-app`. Electron packages the Next.js UI for desktop.

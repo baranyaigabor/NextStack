@@ -13,7 +13,7 @@ Install Copier 9.18.2 (`brew install copier` on macOS, or
 versions specified by this repository. Copier is needed only for creation and
 updates, not application runtime.
 
-After these changes have been committed, published, and tagged by the maintainer:
+Use a published NextStack tag that contains `copier.yml`:
 
 ```bash
 # Replace TEMPLATE_TAG with an actual reviewed release tag containing copier.yml.
@@ -28,8 +28,7 @@ pnpm dev:up
 
 For local development before publication, use `copier copy --vcs-ref HEAD .
 ../my-product` from the template root. Copier may warn about including dirty
-changes; use a committed template release for reproducible products. No new
-upstream release has been published as part of this implementation.
+changes. Use a committed template release for reproducible products.
 
 Choose a lowercase project slug and public display name (1–80 characters,
 without control characters, double quotes, or backslashes). Initialization adds a

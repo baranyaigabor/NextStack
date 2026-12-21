@@ -45,5 +45,4 @@ playwright-report/
 # Desktop projects are host/CI build inputs, not container context inputs
 desktop/
 
-statsd/
 apps/expo-app/.generated/

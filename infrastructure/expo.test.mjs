@@ -51,13 +51,7 @@ test('cloud config loads the public snapshot without .env and upload rules exclu
         assert.equal(JSON.parse(loaded.stdout).expo.extra.webUrl, 'https://sample.test')
         assert.equal(loaded.stdout.includes('never-upload'), false)
         cpSync(new URL('../.easignore', import.meta.url), join(root, '.easignore'))
-        for (const file of [
-            '.env',
-            'backend/.env.local',
-            'statsd/identity',
-            'keys/signing.p12',
-            'apps/expo-app/.expo/state.json',
-        ]) {
+        for (const file of ['.env', 'backend/.env.local', 'keys/signing.p12', 'apps/expo-app/.expo/state.json']) {
             const { dirname } = await import('node:path')
             mkdirSync(dirname(join(root, file)), { recursive: true })
             writeFileSync(join(root, file), 'never-upload')

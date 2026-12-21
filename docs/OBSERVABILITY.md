@@ -12,6 +12,11 @@ second defense for common credential, token, email, and password fields. Reset
 and email-verification tokens in URL paths are replaced before logging. Keep new
 logs structured and do not place personal or secret values inside message text.
 
+Nginx access logs omit query strings and referrers and mask auth paths. The
+proxy records HTTP and upstream status for request failures. Request-level
+Nginx error logging is disabled because it can include the original URL and
+referrer. Nginx process and configuration startup errors still go to stderr.
+
 Configure the minimum level with `LOG_LEVEL` (`info` by default). Liveness traffic
 is excluded from access logs and traces. Client errors have a stable JSON shape:
 
@@ -64,35 +69,27 @@ The integration runner deliberately ignores your exporter settings. For a real
 collector, enable it on a development deployment, call `/api/config`, and search
 the returned request ID in both application logs and the trace backend.
 
-## Optional System Stats agent
+## Optional NodeStats client
 
-Set `STATSD_ENABLED=true` in `.env` to add `exelban/statsd` to either Compose
-stack, then start that stack normally. The agent stores its account link in
-`./statsd` by default; this directory is ignored by Git. Follow the pairing
-link shown by `pnpm dev:logs statsd` or `pnpm prod:logs statsd`.
-`./statsd.sh` enables and starts the development agent and opens its pairing
-page; `./start.sh` runs it automatically before attaching to tmux. Unused device
-codes expire after about five minutes. Rerun `./statsd.sh` to get a fresh code;
-the script leaves an already paired agent alone. This is the
-[System Stats monitoring agent](https://system-stats.com/download/statsd/),
-not the StatsD UDP aggregation protocol and not this application's OTLP exporter.
-It sends machine and Docker metrics to the vendor's cloud dashboard, and an
-account link is required before cloud delivery can be verified.
-The publisher describes Docker support as an open beta. The template pins its
-current `latest` image to a digest so clones use the same binary until an image
-update is reviewed.
+Set `NODESTATS_ENABLED=true` in `.env` to include the client when you start
+either stack. To start only the client in development, run:
 
-Run one agent per Docker host even if several clones are deployed there.
-`STATSD_DATA_DIR` can point at an existing private directory when its identity
-must live outside the checkout. The service uses host networking and mounts
-the Docker socket. The vendor says remote container control is on by default;
-the socket's `:ro` bind flag does not make Docker API requests read-only. Only
-enable this profile if you want that access, and use the vendor's
-`statsd disable-control` command if you want dashboard monitoring without
-remote commands. On Docker Desktop for macOS, host networking is limited, so
-the container's host metrics may represent the Linux VM rather than macOS. See
-[Docker's daemon-socket security guidance](https://docs.docker.com/engine/security/protect-access/)
-and [host-network limitations](https://docs.docker.com/engine/network/drivers/host/).
+```sh
+node infrastructure/compose.mjs development up --detach --build nodestats-client
+pnpm dev:logs nodestats-client
+```
+
+For production, use `production` and `pnpm prod:logs nodestats-client`.
+Copy the pairing code from the logs and enter it under **Connect node** in
+your NodeStats workspace. `NODESTATS_SERVER` defaults to `https://nodestats.hu`
+and `NODESTATS_NAME` defaults to the Compose project name. Each stack retains
+its own pairing in the `nodestats-identity` named volume across rebuilds and
+ordinary `down` operations.
+
+The client reports metrics available inside its container, including its
+cgroup limits. It runs on a dedicated bridge network without access to the
+Docker socket. To opt out, stop `nodestats-client` in the owning stack and set
+`NODESTATS_ENABLED=false`.
 
 ## Frontend error contract
 

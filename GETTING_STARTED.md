@@ -1,28 +1,34 @@
 # Getting started
 
-Install Docker with Compose v2.20+, tmux (`brew install tmux` on macOS), and
-Node from `.node-version`. Use pnpm 11.8.0 (pinned in package.json). For
-services-only startup without tmux, use `pnpm dev:services:up`.
+## Quick start
+
+Install Docker with Compose v2.20+, the Node.js version in
+[`.node-version`](.node-version), and the pnpm version in
+[`package.json`](package.json). For the interactive terminal workspace, also
+install tmux (`brew install tmux` on macOS or use your Linux package manager).
+
+With tmux installed, run:
 
 ```bash
 ./start.sh
 ```
 
-Cross-platform equivalent:
+To start only the Docker services, run:
 
 ```bash
 node infrastructure/setup.mjs init
 pnpm install --frozen-lockfile
 pnpm project:doctor
-./statsd.sh
-pnpm dev:up
+pnpm dev:services:up
 ```
 
-Initialization creates `.env` only when missing, chooses currently free local
-ports, and generates clone identity and unique secrets. It never overwrites an
-existing `.env`. Check the printed application URL; the default is
-`http://localhost:8080`. A port can be claimed by another process after setup;
-edit its `DEV_*_PORT` if necessary. Do not copy `.env` between independent clones.
+Setup creates `.env`, a clone-specific identity, and unique secrets on the first
+run. It selects available development ports and prints the application URL.
+Existing `.env` files are preserved. If a port is taken later, change the
+matching `DEV_*_PORT` value in `.env`. Create a separate `.env` for each clone.
+
+## Environment and access
+
 The fallback identity hashes the checkout path so equal folder names are distinct.
 `COMPOSE_PROJECT_NAME` overrides identity when adopting an existing installation.
 
@@ -57,6 +63,11 @@ production, keep the proxy on loopback when using the Cloudflare tunnel, or set
 and configure the public `APP_DOMAIN` or `APP_URL` separately.
 
 For extra exact web origins, set comma-separated `TRUSTED_ORIGINS` (include the port). Avoid wildcards.
+Existing deployments with Microsoft sign-in must migrate their Microsoft account
+IDs from `sub` to verified `oid` values before enabling Microsoft sign-in on
+Better Auth 1.7. Follow the [Better Auth migration guide](https://better-auth.com/docs/guides/1-7-upgrade-guide#migrate-microsoft-account-identifiers)
+for the data migration and keep Microsoft sign-in disabled until it is complete.
+
 Use `NEXT_PUBLIC_API_URL` for a separate API origin and optionally
 `NEXT_PUBLIC_AUTH_URL` for a separate auth endpoint. Public settings are bundled
 at frontend build time. Rebuild after changing them in production.
@@ -73,23 +84,17 @@ The API advertises feature availability so disabled integrations do not show
 usable actions. Never enable local automatic bucket creation in production.
 
 `SEARCH_ENABLED=true` starts Meilisearch; otherwise search is unavailable and
-does not block the core application. `VIRUS_SCAN_ENABLED=true` starts ClamAV and
+does not block the core application. Protect and migrate existing search data
+with the instructions below before updating the search container.
+
+`VIRUS_SCAN_ENABLED=true` starts ClamAV and
 requires clean scans before uploads. Enabled scanners fail closed on errors.
 When explicitly disabled, image validation/optimization remains enabled but
 there is no malware scan. Production operators should enable scanning when their
 upload policy requires it. A scanner's initial signature download can take time.
 
-`STATSD_ENABLED=true` starts the optional System Stats host/container monitoring
-agent. Follow its account-pairing link in `pnpm dev:logs statsd` (or
-`pnpm prod:logs statsd`). It uses host networking and Docker-socket access, so
-run only one copy per Docker host. See [observability](./docs/OBSERVABILITY.md)
-for its security and Docker Desktop limits.
-
-`./start.sh` runs `./statsd.sh` before opening tmux: it sets this flag in `.env`,
-starts the agent, prints the last 20 log lines, and opens the pairing link in
-your browser on macOS or Linux. Pair promptly: unused device codes expire after
-about five minutes. Rerunning `./statsd.sh` refreshes the code if the agent is
-still unpaired; a paired agent keeps its existing account link.
+Set `NODESTATS_ENABLED=true` in `.env` to enable NodeStats container
+monitoring. Follow the pairing instructions in [Observability](./docs/OBSERVABILITY.md).
 
 The `migrate` service applies migrations before the backend starts. Database,
 cache, and development service ports bind to loopback. See
@@ -102,6 +107,29 @@ pnpm dev:down
 pnpm verify
 pnpm audit --audit-level high
 ```
+
+## Upgrading existing search indexes
+
+The 1.57 image requires a database upgrade when reusing a Meilisearch 1.12
+volume. Stop application writes, back up the search volume, and rehearse the
+upgrade on a copy. Then recreate only `search_engine` once with the upgrade flag:
+
+```bash
+MEILI_UPGRADE_DB=true node infrastructure/compose.mjs production up --detach --wait search_engine
+```
+
+Use `development` in place of `production` for the development stack. Verify
+that your indexes and queries work before resuming application writes. Keep
+the old image and the volume backup for rollback. See the [Meilisearch upgrade guidance](https://www.meilisearch.com/blog/september-2026-updates#dumpless-upgrade-is-now-stable-v151).
+
+## Docker storage
+
+When PostgreSQL or Redis reports a disk write failure during startup, the Compose
+wrapper flags it and points to the project logs. On Docker Desktop, check the
+Linux VM disk allocation in Settings → Resources, including the disk image size
+and location. The host can still have space while the VM disk is full. Preserve
+the database and cache volumes when freeing space or increasing the allocation.
+See [Docker Desktop settings](https://docs.docker.com/desktop/settings-and-maintenance/settings/).
 
 ## Production
 
@@ -161,9 +189,3 @@ real disposable workspaces to verify pane creation and independent cleanup.
 
 Use [Copier generation and updates](docs/TEMPLATE_UPDATES.md) to create new
 products with a recorded upstream revision and reviewable future upgrades.
-
-System Stats is shared per Docker host. `./statsd.sh` reuses a running agent
-from another clone and only refreshes pairing when that agent is unpaired.
-`pnpm dev:up` and `pnpm prod:up` skip creating another agent while one exists.
-Stopping the clone that owns the agent stops host monitoring; start it again
-from the chosen owner or run `./statsd.sh` from another clone.

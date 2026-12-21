@@ -136,6 +136,6 @@ workflow checks all three operating systems. See [ELECTRON.md](./ELECTRON.md).
 
 Focused regressions also cover cancelled native session responses, Expo public
 cloud-config export and upload exclusions, CAPTCHA callback/state validation,
-backend CAPTCHA provider/hostname rejection, Windows pnpm dispatch, and System
-Stats host-agent reuse. `docs/AUDIT.md` distinguishes automated/local checks
+backend CAPTCHA provider/hostname rejection, and Windows pnpm dispatch.
+`docs/AUDIT.md` distinguishes automated/local checks
 from real-provider and native-device release checks.

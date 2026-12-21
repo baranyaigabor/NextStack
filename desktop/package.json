@@ -9,7 +9,7 @@
         "make": "electron-builder --config electron-builder.config.cjs --publish never"
     },
     "devDependencies": {
-        "electron": "44.4.5",
-        "electron-builder": "26.15.3"
+        "electron": "45.8.2",
+        "electron-builder": "26.18.0"
     }
 }
