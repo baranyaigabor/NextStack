@@ -77,7 +77,6 @@ _exclude:
     - '*.orig'
     - '*.rej'
     - 'backups'
-    - 'statsd'
     - '*.dump'
     - 'test-results'
     - 'playwright-report'
@@ -107,7 +106,7 @@ project_name:
         {% endif %}
 _message_after_copy: |
     Project created. Run git init, then ./start.sh (requires Docker, tmux, and pnpm).
-    It creates .env and opens System Stats pairing in your browser.
+    It creates .env and starts the development stack.
     Review .env and commit .copier-answers.yml and project.json; never commit .env.
 _message_after_update: |
     Review git diff and resolve any conflict markers before testing.

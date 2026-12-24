@@ -20,12 +20,8 @@ recommendations, not changes required to start coding.
 3. **Keep dependency and container updates reviewable.** Install the Renovate app
    for each generated repository, require CI for its PRs, and review major
    framework and native toolchain updates individually. CI now audits build
-   tools as well as production packages. Prioritize the older Meilisearch image
-   after an index backup and upgrade rehearsal, and review Cloudflared and
-   Nginx image updates against current advisories. Meilisearch is pinned at
-   1.12 while [upstream is at 1.54](https://github.com/meilisearch/meilisearch/releases),
-   so a direct persisted-data upgrade needs care. Cloudflared's pinned 2026.5.2
-   image predates [upstream 2026.9.3](https://github.com/cloudflare/cloudflared/releases).
+   tools as well as production packages. Recheck vendor images against the current advisories and rehearse
+   data migrations for stateful services before updating deployed volumes.
 4. **Add product-specific monitoring.** Choose an OTLP collector and alerting
    destination, then measure latency, error rate, queue depth, migration failures,
    failed scans, storage availability, and backup age. Keep telemetry disabled

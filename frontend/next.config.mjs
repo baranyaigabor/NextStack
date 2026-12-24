@@ -25,6 +25,8 @@ process.env.NEXT_PUBLIC_APP_URL =
 const backendUrl = (process.env.BACKEND_INTERNAL_URL || 'http://localhost:4000').replace(/\/$/, '')
 
 export default {
+    // Nginx and the API log sanitized requests. Next dev logs the raw URL.
+    logging: { incomingRequests: false },
     output: 'standalone',
     outputFileTracingRoot: fileURLToPath(new URL('..', import.meta.url)),
     async rewrites() {

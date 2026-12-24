@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { updateCloudflared } from './cloudflared-update.mjs'
 
 const digest = `sha256:${'a'.repeat(64)}`
@@ -64,7 +65,7 @@ test('rerunning init with an existing env updates pins and survives offline look
         await writeFile(preload, source)
         const child = spawn(
             process.execPath,
-            ['--import', preload, new URL('./setup.mjs', import.meta.url).pathname, 'init'],
+            ['--import', preload, fileURLToPath(new URL('./setup.mjs', import.meta.url)), 'init'],
             { cwd },
         )
         let output = ''

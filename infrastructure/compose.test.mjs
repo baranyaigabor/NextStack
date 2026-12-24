@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { delimiter, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import {
     buildComposeArguments,
@@ -42,3 +47,43 @@ test('does not change the environment when the helper is already on PATH', () =>
 
     assert.equal(environment, original)
 })
+
+test(
+    'failed startup diagnoses recent storage errors from PostgreSQL and Redis',
+    { skip: process.platform === 'win32' },
+    () => {
+        const directory = mkdtempSync(join(tmpdir(), 'nextstack-compose-'))
+        try {
+            const docker = join(directory, 'docker')
+            const lines = [
+                'if [ "$6" = up ]; then exit 17; fi',
+                'if [ "$6" != logs ] || [ "${11}" != db ] || [ "${12}" != cache ]; then exit 3; fi',
+                'printf "%s\\n" "$AUDIT_SERVICE_LOG"',
+            ].join('\n')
+            writeFileSync(docker, `#!/bin/sh\n${lines}\n`, { mode: 0o700 })
+            writeFileSync(join(directory, 'docker-credential-desktop'), '')
+            const script = fileURLToPath(new URL('./compose.mjs', import.meta.url))
+            for (const [message, storageFailure] of [
+                ['db | could not write file: No space left on device', true],
+                ['cache | Short write while writing to the AOF file', true],
+                ['db | authentication failed', false],
+            ]) {
+                const result = spawnSync(process.execPath, [script, 'development', 'up', '--wait'], {
+                    cwd: directory,
+                    env: {
+                        PATH: [directory, process.env.PATH].join(delimiter),
+                        APP_ID: 'test',
+                        POSTGRES_PASSWORD: 'test-password',
+                        AUDIT_SERVICE_LOG: message,
+                    },
+                    encoding: 'utf8',
+                })
+                assert.equal(result.status, 17, result.stderr)
+                assert.equal(result.stderr.includes('Docker storage write failure'), storageFailure, result.stderr)
+                assert.ok(!result.stderr.includes(message))
+            }
+        } finally {
+            rmSync(directory, { recursive: true, force: true })
+        }
+    },
+)
