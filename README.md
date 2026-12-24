@@ -43,6 +43,10 @@ Open the URL printed during setup. The first run creates a private `.env` with
 unique secrets and local ports, installs dependencies, and starts the Docker
 stack with a tmux session for your shell and service logs.
 
+Each initialization also pins the latest stable cloudflared image in both Compose
+files. If the lookup fails, setup warns and keeps the existing pins; rerun
+`pnpm project:init` to retry.
+
 For a setup without tmux, follow [Getting started](GETTING_STARTED.md#quick-start).
 To create a product that can pull future template updates, use [Copier](docs/TEMPLATE_UPDATES.md).
 
